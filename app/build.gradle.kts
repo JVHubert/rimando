@@ -7,11 +7,11 @@ plugins {
 val numeroBuild = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 
 android {
-    namespace = "io.github.jvhubert.rimou"
+    namespace = "io.github.jvhubert.rimando"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "io.github.jvhubert.rimou"
+        applicationId = "io.github.jvhubert.rimando"
         minSdk = 26
         targetSdk = 35
         versionCode = numeroBuild

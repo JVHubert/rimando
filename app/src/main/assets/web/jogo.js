@@ -365,8 +365,8 @@
     g.beginPath(); g.arc(cx, cy, R * 0.035, 0, 7); g.fillStyle = '#0f1216'; g.fill();
     g.restore();
     // título
-    g.fillStyle = '#f2b441'; g.font = '800 250px ' + fonteC; g.textBaseline = 'alphabetic';
-    g.fillText('RIMOU', 56, 270);
+    g.fillStyle = '#f2b441'; g.font = '800 215px ' + fonteC; g.textBaseline = 'alphabetic';
+    g.fillText('RIMANDO', 56, 262);
     g.fillStyle = '#9aa1ab'; g.font = 'italic 44px ' + fonteS;
     var hoje = new Date(), dd = ('0' + hoje.getDate()).slice(-2) + '.' + ('0' + (hoje.getMonth() + 1)).slice(-2) + '.' + hoje.getFullYear();
     g.fillText('seu EP · ' + dd + ' · ' + Batida.ESTILOS[cfg.batida].nome, 62, 340);
@@ -393,12 +393,12 @@
   }
 
   function salvarCapa() {
-    var cv = $('capa-ep'), nome = 'rimou-ep-' + Date.now() + '.png';
+    var cv = $('capa-ep'), nome = 'rimando-ep-' + Date.now() + '.png';
     try {
       if (NATIVO && NATIVO.salvarImagem) {
         var b64 = cv.toDataURL('image/png').split(',')[1];
         var ok = NATIVO.salvarImagem(b64, nome);
-        $('aviso-fim').textContent = ok ? 'Salvei na galeria, na pasta Rimou.' : 'Não consegui salvar a capa.';
+        $('aviso-fim').textContent = ok ? 'Salvei na galeria, na pasta Rimando.' : 'Não consegui salvar a capa.';
       } else {
         var a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = nome; a.click();
         $('aviso-fim').textContent = 'Capa baixada.';

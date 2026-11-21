@@ -1,4 +1,4 @@
-package io.github.jvhubert.rimou
+package io.github.jvhubert.rimando
 
 import android.content.ContentValues
 import android.content.Context
@@ -122,7 +122,7 @@ class Ponte(private val atividade: MainActivity, private val web: WebView) {
         }
     }
 
-    /** Salva a capa do EP em Imagens/Rimou. Devolve true se deu certo. */
+    /** Salva a capa do EP em Imagens/Rimando. Devolve true se deu certo. */
     @JavascriptInterface
     fun salvarImagem(base64: String, nome: String): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
@@ -131,7 +131,7 @@ class Ponte(private val atividade: MainActivity, private val web: WebView) {
             val valores = ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, nome)
                 put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Rimou")
+                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Rimando")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
             val resolver = atividade.contentResolver

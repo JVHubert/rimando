@@ -1,7 +1,7 @@
 name: APK
 
 # A cada push na main: testa, compila o APK assinado e publica no release "ultima".
-# Link fixo: https://github.com/JVHubert/rimou/releases/download/ultima/rimou.apk
+# Link fixo: https://github.com/JVHubert/rimando/releases/download/ultima/rimando.apk
 on:
   push:
     branches: [main]
@@ -53,8 +53,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk rimou.apk
+          cp app/build/outputs/apk/release/app-release.apk rimando.apk
           gh release delete ultima --yes --cleanup-tag || true
-          gh release create ultima rimou.apk \
-            --title "Rimou (versão 1.0.${{ github.run_number }})" \
-            --notes "Baixe rimou.apk no celular e instale. Para atualizar, instale por cima."
+          gh release create ultima rimando.apk \
+            --title "Rimando (versão 1.0.${{ github.run_number }})" \
+            --notes "Baixe rimando.apk no celular e instale. Para atualizar, instale por cima."

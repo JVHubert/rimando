@@ -1,4 +1,4 @@
-package io.github.jvhubert.rimou
+package io.github.jvhubert.rimando
 
 import android.Manifest
 import android.annotation.SuppressLint

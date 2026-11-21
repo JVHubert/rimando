@@ -1,4 +1,4 @@
-# Rimou
+# Rimando
 
 Jogo de rima em português do Brasil. Uma palavra aparece, a batida toca, e você rima no quarto tempo.
 Fala (microfone) ou digita. Quatro batidas geradas na hora, sem arquivos de áudio.
@@ -8,4 +8,4 @@ Fala (microfone) ou digita. Quatro batidas geradas na hora, sem arquivos de áud
 - `teste/rima.test.cjs` — testes do motor de rima (`node teste/rima.test.cjs`).
 
 Cada push na `main` gera o APK assinado e publica em
-https://github.com/JVHubert/rimou/releases/download/ultima/rimou.apk
+https://github.com/JVHubert/rimando/releases/download/ultima/rimando.apk
