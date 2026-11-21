@@ -20,17 +20,16 @@ rimam.forEach(([a,b]) => { esperar(a,b,1,'rima'); esperar(b,a,1,'rima'); });
 naoRimam.forEach(([a,b]) => esperar(a,b,0,'nao'));
 // perfeita = 2 nos casos clássicos
 ['rua/lua','amor/dor','verdade/saudade','coração/mão','favela/janela'].forEach(s => { const [a,b]=s.split('/'); if (Rima.comparar(a,b)!==2){falhas++;console.log('nao e perfeita',s);} });
-// tamanho das famílias
-const fam = {};
-P.DICIONARIO.forEach(p => { const k = Rima.chave(p).replace(/s$/,''); (fam[k] = fam[k] || []).push(p); });
-let pequenas = [];
-Object.keys(P.TEMAS).forEach(t => {
-  const ps = P.TEMAS[t].palavras; if (!ps) return;
-  ps.split(' ').forEach(p => { const k = Rima.chave(p).replace(/s$/,''); const n = (fam[k]||[]).length;
-    if (!P.DICIONARIO.includes(p)) pequenas.push(t+':'+p+' (fora do dicionário)');
-    else if (n < 3) pequenas.push(t+':'+p+' família '+n); });
+// famílias escolhidas à mão: tamanho, repetição e conferência com o motor
+const vistas = {};
+P.FAMILIAS.forEach((f, i) => {
+  if (f.palavras.length < 4) { falhas++; console.log('família pequena', f.p); }
+  f.palavras.forEach((w) => {
+    if (vistas[w] && vistas[w] !== f.t) {} // a mesma palavra pode aparecer em temas diferentes
+    vistas[w] = f.t;
+    f.palavras.forEach((x) => { if (x !== w && Rima.comparar(w, x) !== 2) console.log('aviso: motor não vê rima exata', w, x); });
+  });
 });
-console.log('famílias pequenas:', pequenas.join(' | ') || 'nenhuma');
-console.log('palavras no dicionário:', P.DICIONARIO.length, 'famílias:', Object.keys(fam).length);
+Object.keys(P.TEMAS).forEach((t) => { if (t !== 'livre' && P.FAMILIAS.filter((f) => f.t === t).length < 2) { falhas++; console.log('tema com poucas famílias', t); } });
 console.log(falhas ? falhas + ' FALHAS' : 'TUDO CERTO');
 process.exit(falhas ? 1 : 0);

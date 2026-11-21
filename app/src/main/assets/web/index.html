@@ -21,7 +21,7 @@
   <header class="capa-topo">
     <p class="serifa">um jogo de rima</p>
     <h1>Rimando<span class="ponto">.</span></h1>
-    <p class="promessa">Duas palavras que rimam.<br>Você encaixa as duas <b>no ritmo</b>.</p>
+    <p class="promessa">As rimas já estão na tela.<br>Você encaixa cada uma <b>no quarto tempo</b>.</p>
   </header>
 
   <button id="jogar" class="botao-principal" type="button"><span>Rimar agora</span></button>
@@ -57,16 +57,12 @@
   </div>
 
   <div class="palco">
-    <p id="estado" class="estado">Ouça a batida</p>
-    <div class="barra" aria-hidden="true"><i id="barra-i"></i></div>
-    <h2 id="par" class="par" aria-live="polite"><span id="pa" class="pa">&nbsp;</span><span id="pb" class="pb">&nbsp;</span></h2>
+    <div id="grade" class="grade" aria-live="polite">
+      <div id="bola" class="bola" aria-hidden="true"><i></i></div>
+    </div>
+    <p id="estado" class="estado">Leia as rimas</p>
     <p id="fala" class="fala serifa" aria-live="polite"></p>
     <div id="carimbo" class="carimbo" aria-live="assertive"></div>
-    <p id="dica" class="dica serifa"></p>
-  </div>
-
-  <div class="tempos" aria-hidden="true">
-    <span class="tempo">1</span><span class="tempo alvo">2</span><span class="tempo">3</span><span class="tempo alvo">4</span>
   </div>
 
   <div class="disco-jogo" aria-hidden="true">

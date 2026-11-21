@@ -1,4 +1,4 @@
-// Teste no navegador (celular simulado): modo voz com microfone de mentira e modo toque.
+// Teste no navegador (celular simulado): cartela 4x4, modo voz com microfone de mentira e modo toque.
 // Uso: node teste/jogo.test.mjs
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
@@ -18,15 +18,22 @@ async function abrir(comVoz, cfg) {
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   p.erros = []; p.on('pageerror', (e) => p.erros.push(String(e)));
   if (comVoz) await p.evaluateOnNewDocument(() => {
-    let ultima = '', n = 0;
+    // Microfone de mentira: na 1ª cartela diz as 4 palavras no 4º tempo; na 2ª pula a linha 3.
+    const vistas = {};
     window.Nativo = {
       temPermissao: () => true, pedirPermissao: () => {}, parar: () => {}, salvarImagem: () => true,
       ouvir: () => {
-        const a = document.getElementById('pa').textContent, b = document.getElementById('pb').textContent;
-        if (a === ultima) return; ultima = a; n++;
-        // 1ª rodada: diz as duas; 2ª: só uma
-        const tx = n === 2 ? 'eu falei ' + a : a + ' e ' + b;
-        setTimeout(() => { window.aoOuvir('parcial', a); setTimeout(() => window.aoOuvir('final', tx), 500); }, 700);
+        const P = __rimando.estado(), k = P.cartela; if (vistas[k]) return; vistas[k] = 1;
+        const T = P.T * 1000, pal = P.rodadas[k].palavras, t0 = performance.now();
+        const ruido = setInterval(() => window.aoOuvir('nivel', '0.5'), 50);
+        setTimeout(() => clearInterval(ruido), 18 * T);
+        pal.forEach((w, i) => {
+          if (k === 1 && i === 2) return;
+          const quando = (4 * i + 4) * T;            // 4º tempo da linha i, contado do tempo 4 do LEIA
+          setTimeout(() => window.aoOuvir('nivel', '8'), quando - 10);
+          setTimeout(() => window.aoOuvir('parcial', w), quando + 150);
+          setTimeout(() => window.aoOuvir('final', w), quando + 0.4 * T);
+        });
       }
     };
   });
@@ -40,40 +47,46 @@ async function abrir(comVoz, cfg) {
 let p = await abrir(true, { resp: 'voz', modo: 'rodada', batida: 'calcada', tema: 'livre' });
 await p.screenshot({ path: resolve(saida, '1-capa.png') });
 await p.click('#jogar');
-await esp(3400); await p.screenshot({ path: resolve(saida, '2-ouca.png') });
-await esp(2500); await p.screenshot({ path: resolve(saida, '3-sua-vez.png') });
-await esp(2600); await p.screenshot({ path: resolve(saida, '4-resultado.png') });
 await p.evaluate(() => { __rimando.estado().total = 2; });
-await esp(9000);
-let e = await p.evaluate(() => __rimando.estado().historia);
-console.log('voz:', JSON.stringify(e));
-if (!(e[0] && e[0].q === 2 && e[1] && e[1].q === 1)) { falhas++; console.log('FALHOU voz'); }
-await esp(3500); await p.screenshot({ path: resolve(saida, '5-fim.png') });
+const T1 = await p.evaluate(() => __rimando.estado().T * 1000);
+await esp(0.35 * 1000 + 1.5 * T1); await p.screenshot({ path: resolve(saida, '2-leia.png') });
+await esp(4.8 * T1); await p.screenshot({ path: resolve(saida, '3-linha1-tempo4.png') });
+await esp(6 * T1); await p.screenshot({ path: resolve(saida, '4-linha3.png') });
+await esp(10 * T1); await p.screenshot({ path: resolve(saida, '5-resultado.png') });
+await esp(24 * T1);
+let e = await p.evaluate(() => __rimando.estado().historia.map((h) => h.w + ':' + h.q).join(' '));
+console.log('voz:', e);
+const qv = e.split(' ').map((x) => +x.split(':')[1]);
+if (!(qv.length === 8 && qv.slice(0, 4).every((q) => q === 2) && qv[6] === 0 && qv[7] === 2)) { falhas++; console.log('FALHOU voz'); }
+await esp(2500); await p.screenshot({ path: resolve(saida, '6-fim.png') });
 if (p.erros.length) { falhas++; console.log('erros', p.erros); }
 await p.close();
 
-// 2) toque: no tempo certo na 1ª rodada, atrasado na 2ª
-p = await abrir(false, { modo: 'rodada', batida: 'domingo', tema: 'quebrada' });
+// 2) toque: 1ª cartela no tempo; 2ª com a linha 2 atrasada
+p = await abrir(false, { modo: 'rodada', batida: 'domingo', tema: 'festa' });
 await p.click('#jogar');
 await p.evaluate(() => {
   const est = () => __rimando.estado();
   const tocar = () => document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-  const T = est().T * 1000;
   est().total = 2;
   const feitos = {};
   const vigia = setInterval(() => {
-    const P = est(), rod = P.rodadas[P.rodada]; if (!rod || feitos[rod.r]) return;
-    feitos[rod.r] = 1;
-    // a rodada abre no tempo 1 do compasso OUÇA; alvos: 5 e 7 tempos depois
-    const atraso = rod.r === 0 ? 0 : 0.55 * T;
-    setTimeout(tocar, 5 * T + atraso); setTimeout(tocar, 7 * T + atraso);
-    if (rod.r === 1) clearInterval(vigia);
+    const P = est(), k = P.cartela; if (k === null || k === undefined || feitos[k]) return;
+    feitos[k] = 1;
+    const T = P.T * 1000;
+    for (let i = 0; i < 4; i++) {
+      const atraso = (k === 1 && i === 1) ? 0.55 * T : 0;
+      setTimeout(tocar, (4 * i + 7) * T + atraso);   // a cartela abre no tempo 0; linha i, tempo 4 = 4i+7
+    }
+    if (k === 1) clearInterval(vigia);
   }, 2);
 });
-await esp(17000);
-e = await p.evaluate(() => __rimando.estado().historia);
-console.log('toque:', JSON.stringify(e));
-if (!(e[0] && e[0].q === 2 && e[1] && e[1].q < 2)) { falhas++; console.log('FALHOU toque'); }
+const T2 = await p.evaluate(() => __rimando.estado().T * 1000);
+await esp(42 * T2);
+e = await p.evaluate(() => __rimando.estado().historia.map((h) => h.w + ':' + h.q).join(' '));
+console.log('toque:', e);
+const qt = e.split(' ').map((x) => +x.split(':')[1]);
+if (!(qt.length === 8 && qt.slice(0, 4).every((q) => q === 2) && qt[5] < 2)) { falhas++; console.log('FALHOU toque'); }
 if (p.erros.length) { falhas++; console.log('erros', p.erros); }
 await browser.close();
 console.log(falhas ? falhas + ' FALHAS' : 'TUDO CERTO');
