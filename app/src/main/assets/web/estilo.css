@@ -102,9 +102,13 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ouro); outl
 .barra i.corre { animation: encher var(--duracao-barra, 2.7s) linear forwards; }
 @keyframes encher { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-.palavra { font: 800 clamp(64px, 25vw, 150px)/.88 var(--condensada); text-transform: uppercase; letter-spacing: -.02em; margin: 0; color: var(--texto); overflow-wrap: normal; white-space: nowrap; }
-.palavra.entra { animation: entra .55s var(--suave); }
-.palavra.rima-aqui { color: var(--ouro); }
+.par { font: 800 clamp(40px, 20vw, 130px)/.9 var(--condensada); text-transform: uppercase; letter-spacing: -.02em; margin: 0; color: var(--texto); white-space: nowrap; }
+.par span { display: block; transition: color .08s, transform .12s var(--suave); transform-origin: left center; }
+.par .pb { color: var(--sec); }
+.par.vez .pa, .par.vez .pb { color: var(--sec); }
+.par.na-a .pa, .par.na-b .pb { color: var(--ouro); transform: scale(1.06); }
+.par.entra span { animation: entra .55s var(--suave) both; }
+.par.entra .pb { animation-delay: .08s; }
 @keyframes entra { from { transform: translateY(28px); opacity: 0; } }
 
 .fala { font-size: 22px; min-height: 1.4em; margin-top: 14px; color: var(--texto); }
@@ -127,17 +131,14 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ouro); outl
 .tempos { display: flex; gap: 10px; align-items: flex-end; margin: 0 0 78px; }
 .tempo { width: 52px; height: 52px; display: grid; place-items: center; border: 2px solid #343b45; color: var(--sec);
   font: 800 28px var(--condensada); font-variant-numeric: tabular-nums; transition: background .08s, color .08s, border-color .08s; }
-.tempo.quatro { width: 72px; height: 72px; border-radius: 50%; font-size: 36px; border-color: var(--sec); }
+.tempo.alvo { width: 72px; height: 72px; border-radius: 50%; font-size: 36px; border-color: var(--sec); }
 .tempo.on { background: var(--texto); color: #101214; border-color: var(--texto); }
-.tempo.quatro.on { background: var(--ouro); border-color: var(--ouro); color: #1a1405; }
+.vez .tempo.alvo.on { background: var(--ouro); border-color: var(--ouro); color: #1a1405; }
 .vez .tempo.on { background: var(--ouro); border-color: var(--ouro); color: #1a1405; }
 
 .disco-jogo { position: absolute !important; left: 50%; bottom: -74vw; width: min(124vw, 620px); margin-left: calc(min(124vw, 620px) / -2); z-index: 0 !important; opacity: .9; pointer-events: none; }
 .disco-jogo #pulso { will-change: transform; }
 
-.digitar { display: flex; gap: 8px; margin-top: 8px; max-width: 460px; }
-.digitar input { flex: 1; min-width: 0; padding: 14px 14px; background: var(--sup2); border: 2px solid #343b45; color: var(--texto); font: 700 24px var(--condensada); text-transform: uppercase; letter-spacing: .02em; border-radius: 0; user-select: text; -webkit-user-select: text; }
-.digitar button { padding: 0 18px; background: var(--ouro); color: #1a1405; font: 800 22px var(--condensada); text-transform: uppercase; }
 
 .sair { position: absolute !important; left: 20px; bottom: max(20px, env(safe-area-inset-bottom)); color: var(--sec); font-size: 15px; padding: 10px 0; z-index: 6 !important; }
 .sair:active { color: var(--texto); }

@@ -175,7 +175,6 @@
       proximo = ctx.currentTime + 0.35; rodando = true;
       mestre.gain.cancelScheduledValues(ctx.currentTime);
       mestre.gain.setValueAtTime(volume, ctx.currentTime);
-      poeiraNo = chuvisco(ctx.currentTime);
       timer = setInterval(loop, 25); loop();
       raiz.requestAnimationFrame(seguir);
       return { inicio: proximo, tempo: 60 / estilo.bpm };

@@ -1,8 +1,12 @@
-/* Rimou: lógica do jogo e das telas.
+/* Rimando: lógica do jogo e das telas.
+   O jogo entrega as DUAS palavras que rimam. O desafio é encaixar as duas no ritmo:
+   a primeira no 2º tempo e a segunda no 4º tempo do compasso "SUA VEZ".
+
    Linha do tempo (em tempos da batida, 4 por compasso):
      0-3    contagem (ouça a batida)
-     4+8r   OUÇA: a palavra aparece        | 7+8r  o microfone abre
-     8+8r   SUA VEZ: rima no 4º tempo      | 12+8r o microfone fecha e a rima é avaliada */
+     4+8r   OUÇA: o par aparece              | 7+8r  o microfone abre
+     8+8r   SUA VEZ: palavra 1 no tempo 2 (d=5), palavra 2 no tempo 4 (d=7)
+     12+8r  o microfone fecha e o compasso é avaliado */
 (function () {
   'use strict';
 
@@ -16,20 +20,21 @@
     { id: 'domingo', n: 'A3', t: 'Domingo', d: 'samba rap\n96 por minuto' }
   ];
   var MODOS = [
-    { id: 'rodada', n: '01', t: 'Rodada', d: '10 palavras novas' },
-    { id: 'corrente', n: '02', t: 'Corrente', d: 'uma palavra, 3 vidas' }
+    { id: 'rodada', n: '01', t: 'Rodada', d: '10 pares de rima' },
+    { id: 'semparar', n: '02', t: 'Sem parar', d: 'até errar 3 vezes' }
   ];
   var RESPOSTAS = [
     { id: 'voz', n: '01', t: 'Falando', d: 'usa o microfone' },
-    { id: 'teclado', n: '02', t: 'Digitando', d: 'sem microfone' }
+    { id: 'toque', n: '02', t: 'Tocando', d: 'toca na tela no tempo' }
   ];
 
-  var cfg = { batida: 'calcada', tema: 'livre', modo: 'rodada', resp: NATIVO ? 'voz' : 'teclado' };
-  try { var salvo = JSON.parse(localStorage.getItem('rimou-cfg') || '{}'); Object.keys(cfg).forEach(function (k) { if (salvo[k]) cfg[k] = salvo[k]; }); } catch (e) {}
-  if (!NATIVO) cfg.resp = 'teclado';
-  function guardar() { try { localStorage.setItem('rimou-cfg', JSON.stringify(cfg)); } catch (e) {} }
+  var cfg = { batida: 'calcada', tema: 'livre', modo: 'rodada', resp: NATIVO ? 'voz' : 'toque' };
+  try { var salvo = JSON.parse(localStorage.getItem('rimando-cfg') || '{}'); Object.keys(cfg).forEach(function (k) { if (salvo[k]) cfg[k] = salvo[k]; }); } catch (e) {}
+  if (cfg.modo === 'corrente') cfg.modo = 'semparar';
+  if (!NATIVO || cfg.resp === 'teclado') cfg.resp = 'toque';
+  function guardar() { try { localStorage.setItem('rimando-cfg', JSON.stringify(cfg)); } catch (e) {} }
 
-  /* ---------- palavras ---------- */
+  /* ---------- palavras e pares ---------- */
   var DIC = PALAVRAS.DICIONARIO, TEMAS = PALAVRAS.TEMAS;
   var familias = {};
   function chaveFam(p) { return Rima.chave(p).replace(/s$/, ''); }
@@ -50,21 +55,23 @@
     var vistos = {};
     return lista.filter(function (p) {
       if (vistos[p] || DIC.indexOf(p) < 0) return false; vistos[p] = 1;
-      return (familias[chaveFam(p)] || []).length >= 4;
+      return (familias[chaveFam(p)] || []).length >= 3;
     });
   }
-  function sortear(qtd, tema) {
+  function parDe(a) {
+    var fam = (familias[chaveFam(a)] || []).filter(function (p) { return !Rima.mesma(p, a) && Rima.comparar(a, p) === 2; });
+    if (!fam.length) return null;
+    return [a, fam[Math.floor(Math.random() * fam.length)]];
+  }
+  function sortearPares(qtd, tema) {
     var base = embaralhar(candidatas(tema)), saida = [], recentes = [];
     for (var i = 0; i < base.length && saida.length < qtd; i++) {
       var k = chaveFam(base[i]);
       if (recentes.indexOf(k) >= 0) continue;
-      saida.push(base[i]); recentes.push(k); if (recentes.length > 4) recentes.shift();
+      var par = parDe(base[i]); if (!par) continue;
+      saida.push(par); recentes.push(k); if (recentes.length > 5) recentes.shift();
     }
     return saida;
-  }
-  function exemplos(palavra) {
-    var fam = (familias[chaveFam(palavra)] || []).filter(function (p) { return !Rima.mesma(p, palavra); });
-    return embaralhar(fam).slice(0, 3);
   }
 
   /* ---------- telas e listas ---------- */
@@ -99,27 +106,25 @@
     atualizarAvisoCapa();
   }
   function atualizarAvisoCapa() {
-    $('aviso-capa').textContent = (cfg.resp === 'voz') ? 'O jogo vai pedir o microfone na primeira vez.' : 'Você digita a rima antes do fim do 4º tempo.';
+    $('aviso-capa').textContent = (cfg.resp === 'voz')
+      ? 'O jogo vai pedir o microfone na primeira vez.'
+      : 'Sem microfone: você toca na tela no tempo de cada palavra.';
   }
 
   /* ---------- partida ---------- */
-  var P = null; // estado da partida
+  var P = null;
 
   function novaPartida() {
-    var corrente = cfg.modo === 'corrente';
+    var infinito = cfg.modo === 'semparar';
     P = {
-      ativa: true, corrente: corrente, voz: cfg.resp === 'voz' && !!NATIVO,
-      palavras: corrente ? sortear(1, cfg.tema) : sortear(10, cfg.tema),
-      total: corrente ? 0 : 10,
+      ativa: true, infinito: infinito, voz: cfg.resp === 'voz' && !!NATIVO,
+      pares: sortearPares(infinito ? 60 : 10, cfg.tema),
+      total: infinito ? 0 : 10,
       pontos: 0, combo: 0, melhorCombo: 0, vidas: 3, historia: [],
-      usadas: {}, rodada: null, rodadas: {}, tempoDeUmTempo: 60 / Batida.ESTILOS[cfg.batida].bpm,
-      encerrando: false, sons: 0
+      rodada: null, rodadas: {}, T: 60 / Batida.ESTILOS[cfg.batida].bpm,
+      encerrando: false, vies: [], toques: []
     };
-    if (corrente) P.base = P.palavras[0];
-  }
-
-  function palavraDaRodada(r) {
-    return P.corrente ? P.base : P.palavras[r];
+    if (!infinito) P.total = P.pares.length;
   }
 
   function pedirPermissao(cb) {
@@ -132,12 +137,12 @@
   }
 
   function jogar() {
-    Batida.abrir(); // precisa ser dentro do toque do jogador
+    Batida.abrir(); // dentro do toque do jogador
     novaPartida();
     pedirPermissao(function (ok) {
       if (!ok) {
-        P.voz = false; cfg.resp = 'teclado';
-        $('aviso-capa').textContent = 'Sem microfone, jogamos digitando. Dá para liberar nas configurações do celular.';
+        P.voz = false; cfg.resp = 'toque';
+        $('aviso-capa').textContent = 'Sem microfone, jogamos tocando na tela. Dá para liberar nas configurações do celular.';
       }
       comecar();
     });
@@ -147,14 +152,20 @@
     $('hud-pontos').textContent = '0';
     $('hud-combo').hidden = true;
     $('hud-rodada').textContent = 'Prepare';
-    $('palavra').textContent = ' '; $('palavra').className = 'palavra';
+    limparPar();
     $('fala').textContent = ''; $('dica').textContent = '';
     $('estado').textContent = 'Ouça a batida'; $('estado').className = 'estado';
-    $('digitar').hidden = P.voz;
     $('micro').classList.remove('ligado');
-    document.documentElement.style.setProperty('--bpm', (4 * P.tempoDeUmTempo) + 's');
+    $('jogo').classList.toggle('modo-toque', !P.voz);
+    $('dica').textContent = P.voz ? '' : 'toque na tela no tempo de cada palavra';
+    document.documentElement.style.setProperty('--bpm', (4 * P.T) + 's');
     mostrar('jogo');
     Batida.iniciar(cfg.batida, aoTempo);
+  }
+
+  function limparPar() {
+    $('pa').textContent = ' '; $('pb').textContent = ' ';
+    $('par').className = 'par';
   }
 
   function marcarTempo(b, vez) {
@@ -162,14 +173,14 @@
     Array.prototype.forEach.call(el, function (e, i) { e.classList.toggle('on', i === b); });
     $('jogo').classList.toggle('vez', !!vez);
     if (!reduzir) {
-      var forte = b === 3;
+      var forte = b === 3 || (vez && b === 1);
       $('pulso').animate([{ transform: 'scale(' + (forte ? 1.06 : 1.025) + ')' }, { transform: 'scale(1)' }], { duration: forte ? 340 : 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
     }
   }
   function reiniciarBarra() {
     var i = $('barra-i');
     i.classList.remove('corre'); void i.offsetWidth;
-    i.style.setProperty('--duracao-barra', (4 * P.tempoDeUmTempo) + 's');
+    i.style.setProperty('--duracao-barra', (4 * P.T) + 's');
     i.classList.add('corre');
   }
 
@@ -180,35 +191,44 @@
     var r = (t - 4) >> 3, d = (t - 4) & 7;
     if (P.encerrando) { marcarTempo(b, false); return; }
 
-    if (d === 0) {                       // nova palavra
+    if (d === 0) {                       // novo par
       if (r > 0) fecharRodada(r - 1);
       if (P.encerrando) return;
-      if (!P.corrente && r >= P.total) { marcarTempo(b, false); return; } // só espera a última avaliação
+      if (!P.infinito && r >= P.total) { marcarTempo(b, false); return; } // espera a última avaliação
       abrirRodada(r);
     }
-    if (d === 4 && P.rodadas[r]) {      // sua vez
-      $('estado').textContent = P.voz ? 'Sua vez: fale' : 'Sua vez: digite'; $('estado').className = 'estado agora';
-      $('palavra').classList.add('rima-aqui');
+    var rod = P.rodadas[r];
+    if (d === 4 && rod) {                // sua vez
+      $('estado').textContent = P.voz ? 'Sua vez: diga as duas' : 'Sua vez: toque no tempo'; $('estado').className = 'estado agora';
+      $('par').classList.add('vez');
       reiniciarBarra();
-      if (!P.voz) setTimeout(function () { try { $('campo').focus({ preventScroll: true }); } catch (e) {} }, 50);
     }
-    if (d === 3 && P.voz && P.rodadas[r]) abrirMicrofone(r);
-    if (d === 7 && P.rodadas[r]) P.rodadas[r].tBatida4 = Batida.paraPagina(tAudio);
+    if (d === 3 && P.voz && rod) abrirMicrofone(r);
+    if (rod && d === 5) { rod.tAlvo[0] = Batida.paraPagina(tAudio); $('par').classList.add('na-a'); $('par').classList.remove('na-b'); }
+    if (rod && d === 7) { rod.tAlvo[1] = Batida.paraPagina(tAudio); $('par').classList.add('na-b'); $('par').classList.remove('na-a'); }
+    if (rod && d === 6) { $('par').classList.remove('na-a'); }
     marcarTempo(b, d >= 4);
-    if (d === 7 && !reduzir) { try { if (navigator.vibrate && P.vibrar) navigator.vibrate(18); } catch (e) {} }
+  }
+
+  function ajustarTamanho(a, b) {
+    var maior = Math.max(a.length, b.length);
+    var vw = Math.min(21, 88 / (maior * 0.56));
+    $('par').style.fontSize = 'max(40px, ' + vw.toFixed(1) + 'vw)';
   }
 
   function abrirRodada(r) {
-    var palavra = palavraDaRodada(r);
-    P.rodadas[r] = { r: r, palavra: palavra, texto: '', parcial: '', fechada: false, avaliada: false, rms: [], tBatida4: 0, janela: false };
+    var par = P.pares[r % P.pares.length];
+    // sem parar: se acabou a lista, sorteia mais
+    if (P.infinito && r >= P.pares.length - 1) P.pares = P.pares.concat(sortearPares(30, cfg.tema));
+    P.rodadas[r] = { r: r, a: par[0], b: par[1], texto: '', parcial: '', fechada: false, avaliada: false, rms: [], tAlvo: [0, 0], janela: false };
     P.rodada = r;
-    $('hud-rodada').textContent = P.corrente ? ('Corrente · ' + (r + 1) + 'ª rima') : ('Palavra ' + (r + 1) + ' de ' + P.total);
-    var el = $('palavra');
-    el.textContent = palavra; el.className = 'palavra';
-    el.style.fontSize = 'max(44px, ' + Math.min(25, 88 / (palavra.length * 0.56)).toFixed(1) + 'vw)';
-    void el.offsetWidth; if (!reduzir) el.classList.add('entra');
-    $('estado').textContent = 'Ouça'; $('estado').className = 'estado';
-    $('fala').textContent = ''; $('campo').value = '';
+    $('hud-rodada').textContent = P.infinito ? ('Sem parar · ' + (r + 1) + 'º par') : ('Par ' + (r + 1) + ' de ' + P.total);
+    $('pa').textContent = par[0]; $('pb').textContent = par[1];
+    ajustarTamanho(par[0], par[1]);
+    var el = $('par'); el.className = 'par'; void el.offsetWidth; if (!reduzir) el.classList.add('entra');
+    $('estado').textContent = 'Ouça e prepare'; $('estado').className = 'estado';
+    $('fala').textContent = '';
+    $('dica').textContent = P.voz ? 'a 1ª no tempo 2, a 2ª no tempo 4' : 'toque no tempo 2 e no tempo 4';
     reiniciarBarra();
   }
 
@@ -224,6 +244,9 @@
     mic.ativo = false; $('micro').classList.remove('ligado');
     try { NATIVO.parar(); } catch (e) {}
   }
+  function reabrir(rod) {
+    setTimeout(function () { if (mic.ativo && !rod.fechada) { try { NATIVO.ouvir(); } catch (e) {} } }, 150);
+  }
   window.aoOuvir = function (tipo, dado) {
     if (!P || !P.ativa) return;
     var rod = P.rodadas[mic.rodada]; if (!rod) return;
@@ -237,23 +260,21 @@
     } else if (tipo === 'final') {
       var tx = String(dado || '').trim();
       if (tx) rod.texto = tx;
-      if (rod.fechada) { avaliar(rod.r); }
-      else if (mic.ativo) { setTimeout(function () { if (mic.ativo && !rod.fechada) { try { NATIVO.ouvir(); } catch (e) {} } }, 120); }
+      if (rod.fechada) avaliar(rod.r); else reabrir(rod);
     } else if (tipo === 'erro') {
-      // sem fala ou tempo esgotado: tenta de novo enquanto a janela estiver aberta
-      if (rod.fechada) { avaliar(rod.r); }
-      else if (mic.ativo) { setTimeout(function () { if (mic.ativo && !rod.fechada) { try { NATIVO.ouvir(); } catch (e) {} } }, 200); }
+      if (rod.fechada) avaliar(rod.r); else reabrir(rod);
     }
   };
 
-  /* digitar */
-  $('digitar').addEventListener('submit', function (ev) {
-    ev.preventDefault();
-    if (!P || !P.ativa || P.voz) return;
+  /* toques (modo sem microfone) */
+  document.addEventListener('pointerdown', function (ev) {
+    if (!P || !P.ativa || P.voz || !$('jogo').classList.contains('ativa')) return;
+    if (ev.target.closest && ev.target.closest('#sair')) return;
     var rod = P.rodadas[P.rodada]; if (!rod || rod.fechada) return;
-    var v = $('campo').value.trim(); if (!v) return;
-    rod.texto = v; $('fala').textContent = v;
-    $('campo').value = '';
+    var agora = performance.now();
+    rod.toques = rod.toques || []; rod.toques.push(agora);
+    if (!reduzir) $('pulso').animate([{ transform: 'scale(1.05)' }, { transform: 'scale(1)' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    Batida.toque();
   });
 
   /* ---------- avaliação ---------- */
@@ -263,59 +284,115 @@
     if (P.voz) {
       fecharMicrofone();
       setTimeout(function () { avaliar(r); }, 900); // espera o último resultado do reconhecimento
-    } else {
-      var digitado = $('campo').value.trim(); if (digitado && !rod.texto) rod.texto = digitado;
-      avaliar(r);
-    }
+    } else avaliar(r);
   }
 
-  function naBatida(rod) {
-    if (!rod.rms.length || !rod.tBatida4) return false;
-    var ruido = rod.rms.slice(0, 6).reduce(function (s, x) { return s + x[1]; }, 0) / Math.min(6, rod.rms.length);
-    var pico = rod.rms[0];
-    rod.rms.forEach(function (x) { if (x[1] > pico[1]) pico = x; });
-    if (pico[1] < ruido + 3) return false;
-    return Math.abs(pico[0] - rod.tBatida4) < P.tempoDeUmTempo * 1000 * 0.3;
+  function norm(s) { return Rima.limpar(s).normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  function dist(a, b) {
+    var m = a.length, n = b.length, d = [], i, j;
+    for (i = 0; i <= m; i++) { d[i] = [i]; }
+    for (j = 0; j <= n; j++) d[0][j] = j;
+    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[m][n];
+  }
+  // quantas das duas palavras foram ditas (cada palavra dita vale uma vez; aproxima erro de reconhecimento)
+  function conferirPalavras(texto, a, b) {
+    var toks = String(texto || '').toLowerCase().split(/[^a-záàâãéêíóôõúüç]+/).filter(Boolean).map(norm);
+    var alvos = [norm(a), norm(b)], achou = [false, false], usado = [];
+    var passo;
+    for (passo = 0; passo < 2; passo++) {
+      alvos.forEach(function (al, k) {
+        if (achou[k]) return;
+        toks.forEach(function (tk, i) {
+          if (achou[k] || usado[i]) return;
+          var ok = passo === 0 ? (tk === al || tk === al + 's' || tk + 's' === al)
+                               : (al.length >= 4 && dist(tk, al) <= 1);
+          if (ok) { achou[k] = true; usado[i] = true; }
+        });
+      });
+    }
+    return achou;
+  }
+
+  // picos de volume da voz (duas sílabas fortes) e quanto eles combinam com o ritmo
+  function picos(rod) {
+    var r = rod.rms; if (r.length < 8) return [];
+    var base = r.slice(0, 6).reduce(function (s, x) { return s + x[1]; }, 0) / 6, lista = [];
+    for (var i = 1; i < r.length - 1; i++) if (r[i][1] > r[i - 1][1] && r[i][1] >= r[i + 1][1] && r[i][1] >= base + 2.5) lista.push(r[i]);
+    lista.sort(function (x, y) { return y[1] - x[1]; });
+    var dois = [];
+    lista.forEach(function (p) {
+      if (dois.length < 2 && dois.every(function (q) { return Math.abs(q[0] - p[0]) >= P.T * 1000 * 1.2; })) dois.push(p);
+    });
+    return dois.sort(function (x, y) { return x[0] - y[0]; });
+  }
+  function ritmoVoz(rod) {
+    var p = picos(rod);
+    if (p.length < 2 || !rod.tAlvo[1]) return null; // sem dados: não pune
+    var T = P.T * 1000, intervalo = p[1][0] - p[0][0];
+    var vies = P.vies.length ? P.vies.slice().sort(function (x, y) { return x - y; })[P.vies.length >> 1] : 150;
+    var desvio = p[1][0] - rod.tAlvo[1];
+    P.vies.push(desvio);
+    var okIntervalo = Math.abs(intervalo - 2 * T) <= 0.45 * T;
+    var okAlvo = Math.abs(desvio - vies) <= 0.5 * T;
+    return { ok: okIntervalo && okAlvo, preciso: okIntervalo && Math.abs(desvio - vies) <= 0.25 * T };
+  }
+  function ritmoToque(rod) {
+    var T = P.T * 1000, tq = (rod.toques || []).slice(), usados = [], res = [];
+    [0, 1].forEach(function (k) {
+      var alvo = rod.tAlvo[k], melhor = -1, mDelta = 1e9;
+      tq.forEach(function (x, i) { if (usados[i]) return; var dl = Math.abs(x - alvo); if (dl < mDelta) { mDelta = dl; melhor = i; } });
+      if (melhor >= 0 && mDelta <= 0.7 * T) { usados[melhor] = true; res.push(mDelta); } else res.push(null);
+    });
+    return res;
   }
 
   function avaliar(r) {
     var rod = P.rodadas[r]; if (!rod || rod.avaliada) return;
     rod.avaliada = true;
-    var texto = rod.texto || rod.parcial || '';
-    var dita = Rima.ultimaPalavra(texto);
-    var q = 0, motivo = '';
-    if (!dita) motivo = 'sem-voz';
-    else if (P.corrente && P.usadas[Rima.limpar(dita).replace(/s$/, '')]) { motivo = 'repetida'; }
-    else q = Rima.comparar(rod.palavra, dita);
-    var bateu = q > 0 && P.voz && naBatida(rod);
+    var q = 0, preciso = false, detalhe = '';
+    var T = P.T * 1000;
+
+    if (P.voz) {
+      var texto = rod.texto || rod.parcial || '';
+      var achou = conferirPalavras(texto, rod.a, rod.b), n = (achou[0] ? 1 : 0) + (achou[1] ? 1 : 0);
+      var rit = n === 2 ? ritmoVoz(rod) : null;
+      if (n === 2) { q = (rit && !rit.ok) ? 1 : 2; preciso = !!(rit && rit.preciso); }
+      else if (n === 1) q = 1;
+      detalhe = !texto ? 'não ouvi nada'
+        : (n === 2 ? (rit && !rit.ok ? 'as duas, mas fora do tempo' : 'as duas palavras' + (preciso ? ', no tempo' : ''))
+          : (n === 1 ? 'só uma das palavras' : 'ouvi “' + texto + '”'));
+    } else {
+      var d = ritmoToque(rod), bons = d.filter(function (x) { return x !== null && x <= 0.4 * T; }).length;
+      var proximos = d.filter(function (x) { return x !== null; }).length;
+      if (bons === 2) { q = 2; preciso = d.every(function (x) { return x <= 0.2 * T; }); }
+      else if (bons === 1 || proximos === 2) q = 1;
+      detalhe = bons === 2 ? (preciso ? 'os dois no tempo certinho' : 'os dois no tempo')
+        : (proximos === 0 ? 'nenhum toque no tempo' : (bons === 1 ? 'um no tempo, outro fora' : 'tocou, mas fora do tempo'));
+    }
 
     var ganho = 0, rotulo, classe;
     if (q === 2) {
       P.combo++; P.melhorCombo = Math.max(P.melhorCombo, P.combo);
-      ganho = 100 + Math.min(P.combo - 1, 5) * 10 + (bateu ? 25 : 0);
-      rotulo = 'Rimou'; classe = 'rimou';
+      ganho = 100 + Math.min(P.combo - 1, 5) * 10 + (preciso ? 25 : 0);
+      rotulo = 'No tempo'; classe = 'rimou';
     } else if (q === 1) {
-      ganho = 40 + (bateu ? 25 : 0); rotulo = 'Quase'; classe = 'quase';
+      ganho = 40; rotulo = 'Quase'; classe = 'quase';
     } else {
-      P.combo = 0; classe = 'nao';
-      rotulo = motivo === 'sem-voz' ? 'Sem rima' : (motivo === 'repetida' ? 'Repetiu' : 'Não rimou');
-      if (P.corrente) P.vidas--;
+      P.combo = 0; classe = 'nao'; rotulo = P.voz && detalhe === 'não ouvi nada' ? 'Sem voz' : 'Errou';
+      if (P.infinito) P.vidas--;
     }
-    if (dita && q > 0) P.usadas[Rima.limpar(dita).replace(/s$/, '')] = 1;
-    P.pontos += ganho; P.sons++;
-    P.historia.push({ palavra: rod.palavra, dita: dita, q: q });
+    P.pontos += ganho;
+    P.historia.push({ a: rod.a, b: rod.b, q: q });
 
     carimbar(rotulo, classe);
-    var fala = dita ? (rod.palavra + ' → ' + dita + (bateu ? ' · no tempo' : '')) : (rod.palavra + ' → ' + (P.voz ? 'não ouvi nada' : 'nada digitado'));
-    $('fala').textContent = fala;
-    if (q === 0) {
-      var ex = exemplos(rod.palavra);
-      $('dica').textContent = ex.length ? ('rimava: ' + ex.join(', ')) : '';
-    } else $('dica').textContent = '';
+    $('fala').textContent = rod.a + ' · ' + rod.b + ' — ' + detalhe;
+    $('dica').textContent = '';
     atualizarHud();
     if (q === 2) { Batida.toque(); if (P.combo === 3 || P.combo === 5 || P.combo === 8) Batida.brilho(P.combo); }
 
-    var acabou = P.corrente ? (P.vidas <= 0) : (r + 1 >= P.total);
+    var acabou = P.infinito ? (P.vidas <= 0) : (r + 1 >= P.total);
     if (acabou) { P.encerrando = true; setTimeout(terminar, 2300); }
   }
 
@@ -324,9 +401,9 @@
     var c = $('hud-combo');
     if (P.combo >= 2) { c.hidden = false; c.textContent = '×' + P.combo; c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; }
     else c.hidden = true;
-    if (P.corrente) {
+    if (P.infinito) {
       var v = ''; for (var i = 0; i < 3; i++) v += i < P.vidas ? '●' : '○';
-      $('hud-rodada').textContent = 'Corrente · ' + v;
+      $('hud-rodada').textContent = 'Sem parar · ' + v;
     }
   }
 
@@ -337,7 +414,7 @@
   }
 
   /* ---------- fim ---------- */
-  var RANKS = [[0, 'Aquecendo'], [250, 'Já tem estilo'], [550, 'Tá rimando'], [850, 'Mão boa'], [1200, 'Dono da roda']];
+  var RANKS = [[0, 'Aquecendo'], [250, 'Já tem swing'], [550, 'Tá no ritmo'], [850, 'Mão boa'], [1200, 'Dono da roda']];
   function rank(p) { var r = RANKS[0][1]; RANKS.forEach(function (x) { if (p >= x[0]) r = x[1]; }); return r; }
 
   function terminar() {
@@ -356,7 +433,6 @@
     var fonteC = '"Roboto Condensed","sans-serif-condensed","Arial Narrow","Bahnschrift",sans-serif';
     var fonteS = '"Iowan Old Style","Noto Serif",Georgia,serif';
     g.fillStyle = '#0f1216'; g.fillRect(0, 0, W, H);
-    // disco cortado no canto
     var cx = W * 0.82, cy = H * 0.9, R = W * 0.62;
     g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip();
     g.fillStyle = '#0b0d10'; g.fillRect(0, 0, W, H);
@@ -364,13 +440,11 @@
     g.beginPath(); g.arc(cx, cy, R * 0.34, 0, 7); g.fillStyle = '#f2b441'; g.fill();
     g.beginPath(); g.arc(cx, cy, R * 0.035, 0, 7); g.fillStyle = '#0f1216'; g.fill();
     g.restore();
-    // título
     g.fillStyle = '#f2b441'; g.font = '800 215px ' + fonteC; g.textBaseline = 'alphabetic';
     g.fillText('RIMANDO', 56, 262);
     g.fillStyle = '#9aa1ab'; g.font = 'italic 44px ' + fonteS;
     var hoje = new Date(), dd = ('0' + hoje.getDate()).slice(-2) + '.' + ('0' + (hoje.getMonth() + 1)).slice(-2) + '.' + hoje.getFullYear();
     g.fillText('seu EP · ' + dd + ' · ' + Batida.ESTILOS[cfg.batida].nome, 62, 340);
-    // faixas
     var lista = P.historia.filter(function (h) { return h.q > 0; });
     if (!lista.length) lista = P.historia;
     lista = lista.slice(0, 8);
@@ -378,15 +452,14 @@
     lista.forEach(function (h, i) {
       var y = 470 + i * 92;
       g.fillStyle = '#9aa1ab'; g.fillText(('0' + (i + 1)).slice(-2), 62, y);
-      g.fillStyle = '#e7e5e0'; g.fillText(h.palavra.toUpperCase(), 160, y);
-      g.fillStyle = h.q > 0 ? '#f2b441' : '#6b727c';
-      g.fillText(h.dita ? ('· ' + h.dita.toUpperCase()) : '· —', 160 + g.measureText(h.palavra.toUpperCase() + ' ').width, y);
+      g.fillStyle = '#e7e5e0'; g.fillText(h.a.toUpperCase(), 160, y);
+      g.fillStyle = h.q === 2 ? '#f2b441' : '#6b727c';
+      g.fillText('· ' + h.b.toUpperCase(), 160 + g.measureText(h.a.toUpperCase() + ' ').width, y);
     });
     g.fillStyle = '#e7e5e0'; g.font = '800 120px ' + fonteC;
     g.fillText(String(P.pontos), 62, H - 120);
     g.fillStyle = '#9aa1ab'; g.font = 'italic 40px ' + fonteS;
     g.fillText('pontos · maior sequência ×' + P.melhorCombo, 62, H - 64);
-    // grão
     var img = g.getImageData(0, 0, W, H), d = img.data;
     for (var i = 0; i < d.length; i += 4 * 3) { var n = (Math.random() - 0.5) * 22; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
     g.putImageData(img, 0, 0);
@@ -419,13 +492,13 @@
   $('sair').addEventListener('click', sair);
   document.addEventListener('visibilitychange', function () { if (document.hidden && P && P.ativa) sair(); });
 
-  // Botão voltar do celular: true se o jogo tratou (saiu da partida ou voltou ao início).
+  // Botão voltar do celular: true se o jogo tratou.
   window.__voltar = function () {
     if ($('jogo').classList.contains('ativa')) { sair(); return true; }
     if ($('fim').classList.contains('ativa')) { mostrar('capa'); return true; }
     return false;
   };
 
-  window.__rimou = { cfg: cfg, estado: function () { return P; }, avaliarTexto: function (a, b) { return Rima.comparar(a, b); } };
+  window.__rimando = { cfg: cfg, estado: function () { return P; }, conferir: conferirPalavras };
   montarCapa();
 })();

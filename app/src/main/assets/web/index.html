@@ -21,7 +21,7 @@
   <header class="capa-topo">
     <p class="serifa">um jogo de rima</p>
     <h1>Rimando<span class="ponto">.</span></h1>
-    <p class="promessa">Uma palavra aparece.<br>Você rima no <b>quarto tempo</b>.</p>
+    <p class="promessa">Duas palavras que rimam.<br>Você encaixa as duas <b>no ritmo</b>.</p>
   </header>
 
   <button id="jogar" class="botao-principal" type="button"><span>Rimar agora</span></button>
@@ -59,24 +59,19 @@
   <div class="palco">
     <p id="estado" class="estado">Ouça a batida</p>
     <div class="barra" aria-hidden="true"><i id="barra-i"></i></div>
-    <h2 id="palavra" class="palavra" aria-live="polite">&nbsp;</h2>
+    <h2 id="par" class="par" aria-live="polite"><span id="pa" class="pa">&nbsp;</span><span id="pb" class="pb">&nbsp;</span></h2>
     <p id="fala" class="fala serifa" aria-live="polite"></p>
     <div id="carimbo" class="carimbo" aria-live="assertive"></div>
     <p id="dica" class="dica serifa"></p>
   </div>
 
   <div class="tempos" aria-hidden="true">
-    <span class="tempo">1</span><span class="tempo">2</span><span class="tempo">3</span><span class="tempo quatro">4</span>
+    <span class="tempo">1</span><span class="tempo alvo">2</span><span class="tempo">3</span><span class="tempo alvo">4</span>
   </div>
 
   <div class="disco-jogo" aria-hidden="true">
     <div id="pulso"><div id="disco-jogo" class="disco"><div class="rotulo"><i></i></div></div></div>
   </div>
-
-  <form id="digitar" class="digitar" autocomplete="off" hidden>
-    <input id="campo" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="digite a rima" aria-label="Digite a rima">
-    <button type="submit">Rimar</button>
-  </form>
 
   <button id="sair" class="sair" type="button">Sair</button>
   <div id="micro" class="micro" aria-hidden="true"><i></i></div>
