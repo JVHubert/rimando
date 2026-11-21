@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f1216">
+<title>Rimou</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="luz" aria-hidden="true"></div>
+<div id="grao" aria-hidden="true"></div>
+
+<!-- CAPA: a conclusão primeiro -->
+<main id="capa" class="tela ativa">
+  <div class="disco-fundo" aria-hidden="true">
+    <div class="disco girando"><div class="rotulo"><i></i></div></div>
+  </div>
+
+  <header class="capa-topo">
+    <p class="serifa">um jogo de rima</p>
+    <h1>Rimou<span class="ponto">?</span></h1>
+    <p class="promessa">Uma palavra aparece.<br>Você rima no <b>quarto tempo</b>.</p>
+  </header>
+
+  <button id="jogar" class="botao-principal" type="button"><span>Rimar agora</span></button>
+  <p id="aviso-capa" class="miudo" role="status"></p>
+
+  <section class="grupo" aria-labelledby="g-batida">
+    <h2 id="g-batida" class="serifa">Batida</h2>
+    <div id="lista-batidas" class="faixas" role="radiogroup"></div>
+  </section>
+
+  <section class="grupo" aria-labelledby="g-tema">
+    <h2 id="g-tema" class="serifa">Assunto</h2>
+    <div id="lista-temas" class="faixas" role="radiogroup"></div>
+  </section>
+
+  <section class="grupo" aria-labelledby="g-modo">
+    <h2 id="g-modo" class="serifa">Jeito de jogar</h2>
+    <div id="lista-modos" class="faixas" role="radiogroup"></div>
+  </section>
+
+  <section class="grupo" aria-labelledby="g-resp">
+    <h2 id="g-resp" class="serifa">Como responder</h2>
+    <div id="lista-resp" class="faixas" role="radiogroup"></div>
+    <p class="miudo">Com fone de ouvido, o microfone não escuta a batida e o jogo entende melhor.</p>
+  </section>
+</main>
+
+<!-- JOGO -->
+<main id="jogo" class="tela">
+  <div class="hud">
+    <div class="hud-esq"><span id="hud-rodada">Prepare</span></div>
+    <div class="hud-dir"><span id="hud-combo" class="combo" hidden>×2</span><span id="hud-pontos" class="num">0</span></div>
+  </div>
+
+  <div class="palco">
+    <p id="estado" class="estado">Ouça a batida</p>
+    <div class="barra" aria-hidden="true"><i id="barra-i"></i></div>
+    <h2 id="palavra" class="palavra" aria-live="polite">&nbsp;</h2>
+    <p id="fala" class="fala serifa" aria-live="polite"></p>
+    <div id="carimbo" class="carimbo" aria-live="assertive"></div>
+    <p id="dica" class="dica serifa"></p>
+  </div>
+
+  <div class="tempos" aria-hidden="true">
+    <span class="tempo">1</span><span class="tempo">2</span><span class="tempo">3</span><span class="tempo quatro">4</span>
+  </div>
+
+  <div class="disco-jogo" aria-hidden="true">
+    <div id="pulso"><div id="disco-jogo" class="disco"><div class="rotulo"><i></i></div></div></div>
+  </div>
+
+  <form id="digitar" class="digitar" autocomplete="off" hidden>
+    <input id="campo" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="digite a rima" aria-label="Digite a rima">
+    <button type="submit">Rimar</button>
+  </form>
+
+  <button id="sair" class="sair" type="button">Sair</button>
+  <div id="micro" class="micro" aria-hidden="true"><i></i></div>
+</main>
+
+<!-- FIM: a capa do seu EP -->
+<main id="fim" class="tela">
+  <p class="serifa" id="fim-rank">Aquecendo</p>
+  <h2 id="fim-titulo" class="fim-titulo">0 pontos</h2>
+  <div class="capa-ep"><canvas id="capa-ep" width="1080" height="1350" aria-label="Capa do seu EP"></canvas></div>
+  <div class="fim-botoes">
+    <button id="de-novo" class="botao-principal" type="button"><span>Rimar de novo</span></button>
+    <button id="salvar" class="botao-fraco" type="button">Salvar a capa</button>
+    <button id="voltar" class="botao-fraco" type="button">Voltar ao início</button>
+  </div>
+  <p id="aviso-fim" class="miudo" role="status"></p>
+</main>
+
+<script src="rima.js"></script>
+<script src="palavras.js"></script>
+<script src="batida.js"></script>
+<script src="jogo.js"></script>
+</body>
+</html>

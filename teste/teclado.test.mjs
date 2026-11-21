@@ -1,0 +1,23 @@
+// Teste do modo "digitando" (sem Nativo), como no navegador do PC.
+const PUP = 'file:///C:/AI/2026.11.11%20Comercial%20Um%20Prompt/01%20Projeto/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import { resolve, dirname } from 'node:path';
+const puppeteer = (await import(PUP)).default;
+const aqui = dirname(fileURLToPath(import.meta.url));
+const b = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
+const p = await b.newPage(); await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true });
+const erros = []; p.on('pageerror', (e) => erros.push(String(e)));
+await p.goto(pathToFileURL(resolve(aqui, '../app/src/main/assets/web/index.html')).href);
+await p.evaluate(() => { localStorage.setItem('rimou-cfg', JSON.stringify({ modo: 'corrente', batida: 'domingo', tema: 'quebrada' })); });
+await p.reload();
+await p.click('#jogar');
+const esp = (ms) => new Promise((r) => setTimeout(r, ms));
+await esp(6200);
+const pal = await p.evaluate(() => document.getElementById('palavra').textContent);
+const rima = await p.evaluate((x) => PALAVRAS.DICIONARIO.find((y) => Rima.comparar(x, y) === 2), pal);
+await p.type('#campo', rima); await p.keyboard.press('Enter');
+await esp(4500);
+const e = await p.evaluate(() => { const s = __rimou.estado(); return { pontos: s.pontos, vidas: s.vidas, h: s.historia }; });
+console.log(pal, '->', rima, JSON.stringify(e)); console.log('erros:', erros.join('|') || 'nenhum');
+await p.screenshot({ path: resolve(aqui, 'prints/7-teclado.png') });
+await b.close();
