@@ -170,6 +170,7 @@
     },
     iniciar: function (chaveEstilo, callback) {
       Batida.abrir();
+      if (timer) { clearInterval(timer); timer = null; }
       estilo = ESTILOS[chaveEstilo] || ESTILOS.calcada;
       aoPasso = callback; passo = 0; eventos = []; ultimoTempoAvisado = -1;
       proximo = ctx.currentTime + 0.35; rodando = true;

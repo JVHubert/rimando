@@ -12,76 +12,155 @@
 <div id="luz" aria-hidden="true"></div>
 <div id="grao" aria-hidden="true"></div>
 
-<!-- CAPA: a conclusão primeiro -->
+<!-- CAPA -->
 <main id="capa" class="tela ativa">
-  <div class="disco-fundo" aria-hidden="true">
-    <div class="disco girando"><div class="rotulo"><i></i></div></div>
+  <div class="disco-palco" aria-hidden="true">
+    <div class="disco-halo"></div>
+    <div class="disco girando">
+      <div class="disco-brilho"></div>
+      <div class="rotulo">
+        <span class="rotulo-texto">33 RPM</span>
+        <i></i>
+      </div>
+    </div>
+    <svg class="agulha" viewBox="0 0 120 180" fill="none">
+      <circle cx="90" cy="24" r="14" fill="#1b2028" stroke="#363f4d" stroke-width="2"/>
+      <circle cx="90" cy="24" r="5" fill="#f2b441"/>
+      <path d="M90 24 L84 96 L48 148" stroke="#9aa1ab" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="38" y="142" width="14" height="22" rx="3" transform="rotate(34 45 153)" fill="#2a313c" stroke="#f2b441" stroke-width="1.5"/>
+    </svg>
   </div>
 
-  <header class="capa-topo">
-    <p class="serifa">um jogo de rima</p>
-    <h1>Rimando<span class="ponto">.</span></h1>
-    <p class="promessa">As rimas já estão na tela.<br>Você encaixa cada uma <b>no quarto tempo</b>.</p>
-  </header>
+  <div class="capa-conteudo">
+    <header class="capa-topo">
+      <p class="serifa subtitulo">um jogo de rima</p>
+      <h1>Rimando<span class="ponto">.</span></h1>
+      <p class="promessa">As rimas já estão na tela.<br>Você encaixa cada uma <b>no quarto tempo</b>.</p>
+    </header>
 
-  <button id="jogar" class="botao-principal" type="button"><span>Rimar agora</span></button>
-  <p id="aviso-capa" class="miudo" role="status"></p>
+    <div class="cta-bloco">
+      <button id="jogar" class="botao-principal" type="button">
+        <span class="cta-texto">Rimar agora</span>
+        <span class="cta-icone" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg>
+        </span>
+      </button>
+      <div id="resumo-capa" class="resumo-capa" aria-hidden="true"></div>
+      <p id="aviso-capa" class="miudo" role="status"></p>
+    </div>
 
-  <section class="grupo" aria-labelledby="g-batida">
-    <h2 id="g-batida" class="serifa">Batida</h2>
-    <div id="lista-batidas" class="faixas" role="radiogroup"></div>
-  </section>
+    <section class="grupo" aria-labelledby="g-batida">
+      <div class="grupo-cabeca">
+        <h2 id="g-batida" class="serifa">Batida</h2>
+        <button id="previa-batida" class="botao-previa" type="button" aria-pressed="false">
+          <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="previa-label">Ouvir</span>
+        </button>
+      </div>
+      <div id="lista-batidas" class="faixas" role="radiogroup" aria-labelledby="g-batida"></div>
+    </section>
 
-  <section class="grupo" aria-labelledby="g-tema">
-    <h2 id="g-tema" class="serifa">Assunto</h2>
-    <div id="lista-temas" class="faixas" role="radiogroup"></div>
-  </section>
+    <section class="grupo" aria-labelledby="g-tema">
+      <div class="grupo-cabeca">
+        <h2 id="g-tema" class="serifa">Assunto</h2>
+        <span id="tema-desc" class="grupo-dica"></span>
+      </div>
+      <div id="lista-temas" class="chips" role="radiogroup" aria-labelledby="g-tema"></div>
+    </section>
 
-  <section class="grupo" aria-labelledby="g-modo">
-    <h2 id="g-modo" class="serifa">Jeito de jogar</h2>
-    <div id="lista-modos" class="faixas" role="radiogroup"></div>
-  </section>
+    <div class="grupo-duplo">
+      <section class="grupo" aria-labelledby="g-modo">
+        <h2 id="g-modo" class="serifa">Jeito de jogar</h2>
+        <div id="lista-modos" class="segmentado" role="radiogroup" aria-labelledby="g-modo"></div>
+      </section>
 
-  <section class="grupo" aria-labelledby="g-resp">
-    <h2 id="g-resp" class="serifa">Como responder</h2>
-    <div id="lista-resp" class="faixas" role="radiogroup"></div>
-    <p class="miudo">Com fone de ouvido, o microfone não escuta a batida e o jogo entende melhor.</p>
-  </section>
+      <section class="grupo" aria-labelledby="g-resp">
+        <h2 id="g-resp" class="serifa">Como responder</h2>
+        <div id="lista-resp" class="segmentado" role="radiogroup" aria-labelledby="g-resp"></div>
+      </section>
+    </div>
+
+    <p class="miudo dica-fone">Com fone de ouvido, o microfone não escuta a batida e o jogo entende melhor.</p>
+  </div>
 </main>
 
 <!-- JOGO -->
 <main id="jogo" class="tela">
-  <div class="hud">
-    <div class="hud-esq"><span id="hud-rodada">Prepare</span></div>
-    <div class="hud-dir"><span id="hud-combo" class="combo" hidden>×2</span><span id="hud-pontos" class="num">0</span></div>
-  </div>
+  <header class="hud">
+    <div class="hud-esq">
+      <div id="hud-pips" class="hud-pips" aria-hidden="true"></div>
+      <span id="hud-rodada">Prepare</span>
+    </div>
+    <div class="hud-dir">
+      <span id="hud-combo" class="combo" hidden>×2</span>
+      <span id="hud-pontos" class="num">0</span>
+    </div>
+  </header>
 
   <div class="palco">
-    <div id="grade" class="grade" aria-live="polite">
-      <div id="bola" class="bola" aria-hidden="true"><i></i></div>
+    <div class="palco-topo">
+      <div id="contagem" class="contagem" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <div id="carimbo" class="carimbo" aria-live="assertive"></div>
     </div>
-    <p id="estado" class="estado">Leia as rimas</p>
-    <p id="fala" class="fala serifa" aria-live="polite"></p>
-    <div id="carimbo" class="carimbo" aria-live="assertive"></div>
+
+    <div id="mesa" class="mesa">
+      <div id="grade" class="grade" aria-live="polite">
+        <div id="bola" class="bola" aria-hidden="true"><i></i></div>
+      </div>
+    </div>
+
+    <div class="feedback-bloco">
+      <p id="estado" class="estado">Leia as rimas</p>
+      <p id="fala" class="fala serifa" aria-live="polite"></p>
+    </div>
   </div>
+
+  <div id="ondas-toque" class="ondas-toque" aria-hidden="true"></div>
 
   <div class="disco-jogo" aria-hidden="true">
-    <div id="pulso"><div id="disco-jogo" class="disco"><div class="rotulo"><i></i></div></div></div>
+    <div id="pulso">
+      <div id="disco-jogo" class="disco">
+        <div class="disco-brilho"></div>
+        <div class="rotulo"><i></i></div>
+      </div>
+    </div>
   </div>
 
-  <button id="sair" class="sair" type="button">Sair</button>
-  <div id="micro" class="micro" aria-hidden="true"><i></i></div>
+  <footer class="rodape-jogo">
+    <button id="sair" class="sair" type="button">Sair</button>
+    <p id="dica-jogo" class="dica-jogo"></p>
+    <div id="micro" class="micro" aria-hidden="true">
+      <span class="micro-anel"></span>
+      <span class="micro-ponto"><i></i></span>
+    </div>
+  </footer>
 </main>
 
-<!-- FIM: a capa do seu EP -->
+<!-- FIM -->
 <main id="fim" class="tela">
-  <p class="serifa" id="fim-rank">Aquecendo</p>
-  <h2 id="fim-titulo" class="fim-titulo">0 pontos</h2>
-  <div class="capa-ep"><canvas id="capa-ep" width="1080" height="1350" aria-label="Capa do seu EP"></canvas></div>
+  <div class="fim-cabeca">
+    <p class="serifa" id="fim-rank">Aquecendo</p>
+    <h2 id="fim-titulo" class="fim-titulo num">0 pontos</h2>
+    <div id="fim-stats" class="fim-stats"></div>
+  </div>
+
+  <div class="capa-ep">
+    <canvas id="capa-ep" width="1080" height="1350" aria-label="Capa do seu EP"></canvas>
+  </div>
+
   <div class="fim-botoes">
-    <button id="de-novo" class="botao-principal" type="button"><span>Rimar de novo</span></button>
-    <button id="salvar" class="botao-fraco" type="button">Salvar a capa</button>
-    <button id="voltar" class="botao-fraco" type="button">Voltar ao início</button>
+    <button id="de-novo" class="botao-principal" type="button">
+      <span class="cta-texto">Rimar de novo</span>
+      <span class="cta-icone" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+      </span>
+    </button>
+    <div class="fim-secundarios">
+      <button id="salvar" class="botao-secundario" type="button">Salvar a capa</button>
+      <button id="voltar" class="botao-secundario" type="button">Voltar ao início</button>
+    </div>
   </div>
   <p id="aviso-fim" class="miudo" role="status"></p>
 </main>
